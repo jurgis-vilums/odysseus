@@ -15,6 +15,10 @@ venv/
 .env.bak.*
 !.env.example
 
+# Local secrets / machine-specific helpers (never commit)
+.admin-creds.txt
+wire-providers.ps1
+
 # Data — all user data stays local
 data/
 !services/hwfit/data/

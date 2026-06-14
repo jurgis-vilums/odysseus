@@ -2203,6 +2203,26 @@ function initAll() {
   initEmailAccountsSettings();
   initReminderSettings();
   initUnifiedIntegrations();
+  initModsSettings();
+}
+
+async function initModsSettings() {
+  var adminAllToolsToggle = el('set-adminAllTools');
+  if (!adminAllToolsToggle) return;
+  try {
+    var res = await fetch('/api/auth/settings', { credentials: 'same-origin' });
+    var settings = await res.json();
+    adminAllToolsToggle.checked = settings.admin_all_tools !== false;
+  } catch (e) {}
+  adminAllToolsToggle.addEventListener('change', async function () {
+    try {
+      await fetch('/api/auth/settings', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ admin_all_tools: adminAllToolsToggle.checked })
+      });
+    } catch (e) {}
+  });
 }
 
 function notifyIntegrationsChanged() {

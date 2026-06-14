@@ -1799,7 +1799,18 @@ async def stream_agent_loop(
     _t1 = time.time()
     if _relevant_tools:
         logger.info(f"[tool-rag] Using caller-provided relevant_tools ({len(_relevant_tools)} tools)")
-    if not guide_only and not _relevant_tools and bool(_intent.get("low_signal")):
+    from src.tool_security import owner_is_admin_or_single_user
+    from src.settings import get_setting
+    _admin_bypass = (
+        not guide_only
+        and owner_is_admin_or_single_user(owner)
+        and bool(get_setting("admin_all_tools", True))
+    )
+    if _admin_bypass:
+        # Admin gets all tools on every message — leave _relevant_tools as None
+        # so the schema filter at call-build time is skipped entirely.
+        logger.info("[tool-rag] Admin owner; bypassing RAG tool selection")
+    elif not guide_only and not _relevant_tools and bool(_intent.get("low_signal")):
         from src.tool_index import ALWAYS_AVAILABLE
         _relevant_tools = set(ALWAYS_AVAILABLE)
         if workspace:
@@ -1813,7 +1824,7 @@ async def stream_agent_loop(
             logger.info("[tool-rag] Low-signal but workspace active; including read-only file tools")
         else:
             logger.info("[tool-rag] Low-signal agent message; skipping retrieval and using always-available tools only")
-    if not guide_only and not _relevant_tools:
+    if not _admin_bypass and not guide_only and not _relevant_tools:
         try:
             from src.tool_index import get_tool_index, ALWAYS_AVAILABLE
             tool_idx = get_tool_index()
@@ -1848,7 +1859,7 @@ async def stream_agent_loop(
 
     # Fallback: if RAG unavailable, use keyword-based tool selection
     # instead of sending ALL tools (which overwhelms the model).
-    if not guide_only and not _relevant_tools and _retrieval_query:
+    if not _admin_bypass and not guide_only and not _relevant_tools and _retrieval_query:
         from src.tool_index import ALWAYS_AVAILABLE, ToolIndex
         _relevant_tools = set(ALWAYS_AVAILABLE)
         ql = _retrieval_query.lower()
