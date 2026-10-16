@@ -1,3 +1,4 @@
+# workspace/dev mounted
 services:
   odysseus:
     build: .
@@ -16,6 +17,11 @@ services:
       # land under /app/.local for the odysseus user. Persist them so a
       # container recreate does not silently remove installed serve engines.
       - ./data/local:/app/.local:z
+      # User dev workspace — exposed at /workspace/dev inside the container.
+      # Set workspace to /workspace/dev in any Odysseus chat to give the agent
+      # full file/shell access to the dev folder (including odysseus source at
+      # /workspace/dev/odysseus, which is a live git repo).
+      - C:/Users/vilum/Documents/dev:/workspace/dev
     extra_hosts:
       # Lets the container reach local services on the Docker host, including
       # Ollama at http://host.docker.internal:11434.
